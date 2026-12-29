@@ -6,7 +6,7 @@
 
 This Python benchmark follows a moving target through six controlled sensor conditions. The experiment compares a Kalman filter with two bootstrap particle filters. One uses the same Gaussian observation model as the Kalman filter. The other uses a Student t likelihood to reduce the influence of extreme readings.
 
-**Current stage.** The simulator and [Gaussian Kalman filter](src/robust_tracking/kalman.py) are implemented and tested. The particle filters and paired comparison are next. The traces below show raw sensor errors before filtering.
+**Current stage.** The simulator, [Kalman filter](src/robust_tracking/kalman.py) and both [particle filters](src/robust_tracking/particle.py) are implemented and tested. The paired benchmark is next. The traces below show raw sensor errors before filtering.
 
 [![Six error paths from identical simulated motion under Gaussian noise, heavy tails, contamination, bias, outage and combined faults.](figures/sensor-errors.png)](figures/sensor-errors.pdf)
 
@@ -27,6 +27,10 @@ During the 40-second fault window, the biased sensor read **6.003 m high** on av
 The [Kalman reference](docs/kalman.md) predicts through each missing reading. Its 95% position interval widens from **2.68 m** before the outage to **126.37 m** after 40 missed readings. The first returning measurement narrows it to **3.92 m**.
 
 A sensor that keeps reporting a biased position presents a different problem. The filter still assumes a working sensor, so its interval stays narrow even as its position estimate shifts by nearly 6 m. The [independent checks](tests/test_kalman_reference.py) verify the state and covariance by conditioning directly on past measurements.
+
+## How many particles are enough?
+
+On eight Gaussian pilot paths, the average RMS difference between the particle and Kalman position estimates fell from 10.2 cm at 256 particles to 2.2 cm at 4,096. With a 40-second outage, the corresponding differences were 58.9 cm and 11.0 cm. These numbers measure approximation error relative to Kalman. The [particle filter notes](docs/particles.md) explain the comparison and the separate numerical check for the Student t update.
 
 ## What will count as a good estimate?
 
@@ -50,6 +54,7 @@ python -m pip install -e . --no-deps
 python -m unittest discover -s tests -v
 python scripts/audit_sensors.py
 python scripts/plot_scenarios.py
+python scripts/check_particles.py
 ```
 
 To check how paired scenarios work, compare a clean reading with a biased one on the same trajectory.
