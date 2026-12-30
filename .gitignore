@@ -12,3 +12,5 @@ dist/
 *.fls
 *.fdb_latexmk
 *.log
+
+results/pilot/
