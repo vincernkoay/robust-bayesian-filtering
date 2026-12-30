@@ -6,7 +6,7 @@
 
 This Python benchmark follows a moving target through six controlled sensor conditions. The experiment compares a Kalman filter with two bootstrap particle filters. One uses the same Gaussian observation model as the Kalman filter. The other uses a Student t likelihood to reduce the influence of extreme readings.
 
-**Current stage.** The simulator, [Kalman filter](src/robust_tracking/kalman.py) and both [particle filters](src/robust_tracking/particle.py) are implemented and tested. The paired benchmark is next. The traces below show raw sensor errors before filtering.
+**Current stage.** The simulator, [Kalman filter](src/robust_tracking/kalman.py) and both [particle filters](src/robust_tracking/particle.py) are implemented and tested. The [paired runner](docs/experiment.md) now scores all three estimators on identical sensor traces. The traces below show raw sensor errors before filtering.
 
 [![Six error paths from identical simulated motion under Gaussian noise, heavy tails, contamination, bias, outage and combined faults.](figures/sensor-errors.png)](figures/sensor-errors.pdf)
 
@@ -32,7 +32,7 @@ A sensor that keeps reporting a biased position presents a different problem. Th
 
 On eight Gaussian pilot paths, the average RMS difference between the particle and Kalman position estimates fell from 10.2 cm at 256 particles to 2.2 cm at 4,096. With a 40-second outage, the corresponding differences were 58.9 cm and 11.0 cm. These numbers measure approximation error relative to Kalman. The [particle filter notes](docs/particles.md) explain the comparison and the separate numerical check for the Student t update.
 
-## What will count as a good estimate?
+## How are the estimates scored?
 
 | Outcome | Measurement |
 |---|---|
@@ -41,6 +41,18 @@ On eight Gaussian pilot paths, the average RMS difference between the particle a
 | Recovery | Updates needed to confirm five consecutive position errors within 2 m after the fault ends |
 
 The main benchmark reserves 128 fresh trajectories. Each estimator sees only the measurements available at that time. Runs that fail to recover before the end of the trace remain in the analysis.
+
+### Recovery in the development run
+
+Across eight [pilot trajectories](results/pilot_recovery.csv) per fault, all three methods confirmed recovery within 100 updates at the 2 m threshold. The table shows the mean number of updates to confirm five consecutive position estimates within tolerance, counting from the first restored sensor step.
+
+| Fault | Kalman | Gaussian particles | Student t particles |
+|---|---:|---:|---:|
+| Bias | 6.00 | 6.25 | 7.13 |
+| Outage | 5.00 | 5.00 | 5.00 |
+| Combined | 6.50 | 6.63 | 7.00 |
+
+Five updates is the minimum by definition. The outage result says nothing about accuracy while the sensor was silent. These eight paths check the scoring pipeline. The larger evaluation uses separate seeds.
 
 ## Reproduce the pilot
 
@@ -55,6 +67,7 @@ python -m unittest discover -s tests -v
 python scripts/audit_sensors.py
 python scripts/plot_scenarios.py
 python scripts/check_particles.py
+python scripts/run_experiment.py
 ```
 
 To check how paired scenarios work, compare a clean reading with a biased one on the same trajectory.
