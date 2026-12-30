@@ -9,3 +9,7 @@ audit:
 
 plot:
 	$(PYTHON) scripts/plot_scenarios.py
+
+.PHONY: pilot
+pilot:
+	$(PYTHON) scripts/run_experiment.py
