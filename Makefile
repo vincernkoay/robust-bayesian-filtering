@@ -13,3 +13,11 @@ plot:
 .PHONY: pilot
 pilot:
 	$(PYTHON) scripts/run_experiment.py
+
+STUDY_ROOT ?= build
+.PHONY: study
+study:
+	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_experiment.py --study --output-root $(STUDY_ROOT)
+	$(PYTHON) scripts/summarize_study.py --study-dir $(STUDY_ROOT)/study
+	$(PYTHON) scripts/paired_bootstrap.py --study-dir $(STUDY_ROOT)/study
+	$(PYTHON) scripts/budget_analysis.py --study-dir $(STUDY_ROOT)/study
