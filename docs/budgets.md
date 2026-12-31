@@ -42,4 +42,4 @@ At 4,096 particles, median runtime rose to 3.01–3.26 times the 1,024-particle 
 - At 140 s, the Gaussian absolute error difference has a 95% interval of **[+0.044, +0.370] m** at 256 and **[−0.043, +0.047] m** at 4,096. Intervals use 5,000 paired trajectory bootstrap draws with seed 31000. They are pointwise across steps and budgets. Small samples and a single particle draw per path and budget limit precision.
 - Timings depend on system load. This run used a shared Linux VM with a two-CPU quota on an Intel Xeon Platinum 8573C and one OpenBLAS thread.
 
-After the [study run](experiment.md), regenerate both tables with `python scripts/budget_analysis.py --study-dir results/study`.
+Run `python scripts/budget_analysis.py` to regenerate the two published tables from `results/study/`. After `make study`, use `python scripts/budget_analysis.py --study-dir build/study` to analyze the fresh copy instead.

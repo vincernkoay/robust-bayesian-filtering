@@ -2,7 +2,7 @@
 
 [Protocol](protocol.md) · [Trajectory tables](../results/study/) · [Particle budgets and outages](budgets.md)
 
-The study follows 128 simulated paths under six sensor regimes. Each trajectory lasts 240 seconds. Each estimator gets the same observations for a given seed and regime. The primary comparison uses 1,024 particles. All 128 seeds (20000–20127) are distinct from the development sample.
+The study follows 128 simulated paths under six sensor regimes. Each trajectory contains 240 samples at one-second intervals, from 0 through 239 s. Each estimator gets the same observations for a given seed and regime. The primary comparison uses 1,024 particles. All 128 seeds (20000–20127) are distinct from the development sample.
 
 ## Reading the comparisons
 
