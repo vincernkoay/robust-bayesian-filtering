@@ -6,7 +6,20 @@
 
 This Python benchmark follows a moving target through six controlled sensor conditions. The experiment compares a Kalman filter with two bootstrap particle filters. One uses the same Gaussian observation model as the Kalman filter. The other uses a Student t likelihood to reduce the influence of extreme readings.
 
-**Current stage.** The simulator, [Kalman filter](src/robust_tracking/kalman.py) and both [particle filters](src/robust_tracking/particle.py) are implemented and tested. The [paired runner](docs/experiment.md) now scores all three estimators on identical sensor traces. The traces below show raw sensor errors before filtering.
+**Student t weighting helped most with isolated outliers.** Across 128 paired trajectories under contamination, it reduced mean position RMSE by 0.951 m versus Gaussian particles (95% paired bootstrap interval for the reduction, 0.857–1.053 m). After a sustained bias, it took 0.91 more updates to confirm recovery at the 2 m threshold.
+
+| Mean position RMSE (m) | Kalman | Gaussian particles | Student t particles |
+|---|---:|---:|---:|
+| Gaussian | 0.689 | 0.691 | 0.731 |
+| Student t | 0.670 | 0.687 | 0.579 |
+| Contamination | 1.521 | 1.725 | 0.774 |
+| Bias | 2.572 | 2.570 | 2.594 |
+| Outage | 5.529 | 5.562 | 5.560 |
+| Combined | 2.608 | 2.609 | 2.566 |
+
+[Full evaluation and uncertainty](docs/study.md) · [Particle budget comparison](docs/budgets.md) · [Results tables](results/study/)
+
+The traces below show raw sensor errors before filtering.
 
 [![Six error paths from identical simulated motion under Gaussian noise, heavy tails, contamination, bias, outage and combined faults.](figures/sensor-errors.png)](figures/sensor-errors.pdf)
 
@@ -40,19 +53,19 @@ On eight Gaussian pilot paths, the average RMS difference between the particle a
 | Uncertainty | Coverage, width and interval score for 50%, 80% and 95% position intervals |
 | Recovery | Updates needed to confirm five consecutive position errors within 2 m after the fault ends |
 
-The main benchmark reserves 128 fresh trajectories. Each estimator sees only the measurements available at that time. Runs that fail to recover before the end of the trace remain in the analysis.
+The main benchmark used 128 trajectories distinct from the pilot. Each estimator sees only the measurements available at that time. Runs that fail to recover before the end of the trace remain in the analysis.
 
-### Recovery in the development run
+### Recovery in the main study
 
-Across eight [pilot trajectories](results/pilot_recovery.csv) per fault, all three methods confirmed recovery within 100 updates at the 2 m threshold. The table shows the mean number of updates to confirm five consecutive position estimates within tolerance, counting from the first restored sensor step.
+All 128 paths per method and fault met the primary criterion within 100 updates. The table reports mean updates to confirmation. Five is the earliest possible result.
 
 | Fault | Kalman | Gaussian particles | Student t particles |
 |---|---:|---:|---:|
-| Bias | 6.00 | 6.25 | 7.13 |
-| Outage | 5.00 | 5.00 | 5.00 |
-| Combined | 6.50 | 6.63 | 7.00 |
+| Bias | 6.36 | 6.95 | 7.85 |
+| Outage | 5.13 | 5.24 | 5.19 |
+| Combined | 5.95 | 6.23 | 7.02 |
 
-Five updates is the minimum by definition. The outage result says nothing about accuracy while the sensor was silent. These eight paths check the scoring pipeline. The larger evaluation uses separate seeds.
+The combined-fault ranking of the particle methods reverses when the threshold tightens from 2 m to 1 m. See the [paired sensitivity checks](docs/study.md#student-t-particles-minus-gaussian-particles). Fast recovery after an outage can coexist with large errors while the sensor is silent.
 
 ## Reproduce the pilot
 
@@ -70,6 +83,8 @@ python scripts/check_particles.py
 python scripts/run_experiment.py
 ```
 
+For the full benchmark, run `make study` after installation. It writes to `build/study/` and keeps the published tables intact. See the [runner guide](docs/experiment.md).
+
 To check how paired scenarios work, compare a clean reading with a biased one on the same trajectory.
 
 ```python
@@ -82,4 +97,4 @@ print(biased.observations[110] - clean.observations[110])  # 6 m
 print(biased.observations[140] - clean.observations[140])  # 0 m
 ```
 
-The study uses synthetic one-dimensional motion with known ground truth. Its conclusions will depend on the chosen dynamics, sensor faults and particle budget.
+The study uses synthetic one-dimensional motion with known ground truth. Its conclusions depend on the chosen dynamics, sensor faults and particle budget.
