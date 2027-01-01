@@ -21,3 +21,13 @@ study:
 	$(PYTHON) scripts/summarize_study.py --study-dir $(STUDY_ROOT)/study
 	$(PYTHON) scripts/paired_bootstrap.py --study-dir $(STUDY_ROOT)/study
 	$(PYTHON) scripts/budget_analysis.py --study-dir $(STUDY_ROOT)/study
+
+.PHONY: figures paper notebooks
+figures:
+	$(PYTHON) scripts/plot_study.py
+
+paper: figures
+	cd paper && latexmk -pdf -halt-on-error -interaction=nonstopmode report.tex
+
+notebooks:
+	$(PYTHON) notebooks/execute.py
