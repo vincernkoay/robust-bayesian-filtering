@@ -1,0 +1,135 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=24mm,bottom=24mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo,amsmath,microtype,graphicx,booktabs,xcolor,fancyhdr}
+\usepackage[scaled=.93]{helvet}
+\definecolor{ink}{HTML}{132E43}
+\definecolor{sea}{HTML}{007978}
+\definecolor{rust}{HTML}{BE3D19}
+\usepackage[colorlinks,urlcolor=sea,linkcolor=sea,
+ pdftitle={Robust Bayesian State Estimation Under Non-Gaussian Noise}]{hyperref}
+\newcommand{\repo}{https://github.com/vincernkoay/robust-bayesian-filtering}
+\newcommand{\source}[2]{\href{\repo/blob/main/#1}{#2}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries BAYESIAN FILTERING \quad\textcolor{sea}{/}\quad RESEARCH NOTE}
+\fancyhead[R]{\sffamily\small January 2027}
+\fancyfoot[L]{\sffamily\small\href{\repo}{vincernkoay / robust-bayesian-filtering}}
+\fancyfoot[R]{\sffamily\small\bfseries \thepage\quad / \quad 6}
+\setlength\parindent{0pt}\setlength\parskip{6pt}
+\linespread{1.06}\renewcommand{\arraystretch}{1.15}
+\newcommand{\tagline}[1]{{\sffamily\small\bfseries\color{sea}#1\par}}
+\newcommand{\topic}[2]{\newpage\tagline{#1}{\sffamily\bfseries\LARGE #2\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\smallskip{\sffamily\bfseries\large #1\par}\nopagebreak}
+\newcommand{\chart}[3]{\par\smallskip
+\includegraphics[width=\linewidth]{../figures/#1.pdf}
+\par{\small\sffamily\textcolor{sea}{\bfseries FIG. #2}\quad #3\par}}
+\newcommand{\bottomline}[1]{\vfill{\color{sea}\hrule}\smallskip{\sffamily #1\par}}
+\newcommand{\tbl}[1]{\par\smallskip\begingroup\small\sffamily\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l#1@{}}\toprule}
+\newcommand{\finishTable}{\bottomrule\end{tabular*}\par\endgroup}
+\begin{document}\color{ink}
+\tagline{01 \quad FINDINGS}
+{\sffamily\bfseries\fontsize{25}{28}\selectfont Robust Bayesian State Estimation\\Under Non-Gaussian Noise\par}
+\medskip
+{\large How much does a tracker gain by discounting an extreme reading, and what happens when that reading is the first reliable one in 40 seconds?\par}
+
+Across 128 simulated trajectories, replacing Gaussian observation weights with Student $t$ weights reduced mean position root mean squared error (RMSE) from 1.725 to 0.774 m under 5\% contamination. The gain came at a cost. With clean Gaussian measurements, the same change increased RMSE by 0.040 m (95\% paired interval 0.035 to 0.044 m).
+\chart{accuracy}{1}{Position error across 240 samples per path. Negative values favor the Student $t$ particle filter (PF). Whiskers show pointwise 95\% bootstrap intervals.}
+\sub{What the average error leaves out}
+The improvement extended to large misses. Under contamination the mean within-path 95th percentile of absolute position error fell from 4.042 to 1.501 m, a difference of $-2.541$ m (95\% interval $-2.789$ to $-2.307$ m).
+
+A persistent offset defeated all three methods. With the sensor reading 6 m high on average, even the best empirical coverage of a nominal 95\% interval was only 4.16\%. After the offset ended, Student $t$ particles needed 0.91 more updates than Gaussian particles to confirm recovery within 2~m.
+\bottomline{\textbf{Reading guide}\quad Design and baseline (p.~2), calibration (p.~3), recovery (p.~4), particle budgets (p.~5), limitations and sources (p.~6).}
+
+\topic{02 \quad EXPERIMENT}{One trajectory, six sensor conditions}
+Each second the tracker estimates position and velocity $x_t=(p_t,v_t)^\top$ from a scalar reading $y_t=p_t+e_t$. A Gaussian prior with mean $(0,1)^\top$ and covariance $\mathrm{diag}(4,0.25)$ supplies the state at time zero. The first observation updates that prior. For the next 239 steps, integrated white acceleration drives the motion.
+\[
+ x_t=F x_{t-1}+w_t,\quad F=\begin{pmatrix}1&1\\0&1\end{pmatrix},\quad
+ w_t\sim\mathcal N\!\left(0,\,0.04\begin{pmatrix}1/3&1/2\\1/2&1\end{pmatrix}\right).
+\]
+The clean sensor has standard normal error in metres. The Student $t_3$ sensor has scale $1/\sqrt{3}$ m, giving the same variance. The contaminated sensor independently replaces 5\% of readings in expectation with readings whose Gaussian error has standard deviation 10 m. Its error variance rises to 5.95 m$^2$.
+
+The bias and outage conditions respectively add 6 m to Gaussian readings or remove every reading from 100 through 139 s. The combined fault adds 6 m to the $t_3$ sensor and independently drops 40\% of readings in expectation during that window.
+\sub{Mean trajectory RMSE for position (m)}
+\tbl{rrr}
+Sensor & Kalman & Gaussian particles & Student $t$ particles\\\midrule
+Gaussian & 0.689 & 0.691 & 0.731\\
+Student $t_3$ & 0.670 & 0.687 & 0.579\\
+Contamination & 1.521 & 1.725 & 0.774\\
+Bias & 2.572 & 2.570 & 2.594\\
+Outage & 5.529 & 5.562 & 5.560\\
+Combined & 2.608 & 2.609 & 2.566\\
+\finishTable
+\sub{Two comparisons separate the sources of error}
+The Kalman filter [1] uses unit observation variance and the Joseph covariance update. Under clean Gaussian noise it gives the exact posterior. The Gaussian bootstrap particle filter [2] approximates that same update. Its clean RMSE penalty was 0.0019 m (95\% interval 0.0011 to 0.0027 m).
+
+Both particle filters propagate 1,024 states through the common dynamics and normalize weights in log space. The second substitutes the variance-matched $t_3$ likelihood. This changes the peak as well as the tails. Unlike the approximate filter in [3], this experiment keeps Gaussian process noise and samples the posterior with particles.
+For a particle with residual $r$ in metres, the Gaussian likelihood relative to a perfect match is $\exp(-r^2/2)$ and the Student $t_3$ ratio is $(1+r^2)^{-2}$. At 6 m these ratios are about $1.5\times10^{-8}$ and $7.3\times10^{-4}$. The heavier tail lets particles near the prediction retain more weight when an observation looks implausible.
+
+\bottomline{All methods predict through missing readings. None sees the fault schedule or the true states. The \source{docs/protocol.md}{protocol} defines the random streams and outcomes.}
+
+\topic{03 \quad CALIBRATION}{A narrow interval can miss almost every time}
+During the 40-second bias, the Kalman 95\% interval contained the true position at just \textbf{one of 5,120} path-time pairs. On the paired clean paths, it covered 94.63\%. Its mean width was 2.68 m in both cases.
+\chart{calibration}{2}{Central 95\% filtering intervals during seconds 100--139. Each comparison holds the motion and underlying sensor noise fixed. Lower interval scores are better.}
+\sub{Why the interval stays narrow}
+For a fixed observation schedule, the Kalman covariance recursion depends on the assumed noise and motion model. A large residual moves the posterior mean without changing that covariance. Repeated biased positions therefore pull the estimate away from the target while the filter continues reporting its usual precision.
+
+The particle filters also lack a state for sensor bias. Student $t$ weighting improved coverage during the offset to 4.16\%, yet it already undercovered on clean data (88.46\%). Over the 100 updates after restoration its coverage averaged 84.82\%, compared with 92.70\% for Kalman and 91.22\% for Gaussian particles.
+\sub{Charging for the distance of a miss}
+For true position $p$ and central interval $[L,U]$ at level $1-\alpha$, the interval score [4] is
+\[
+ S_\alpha= U-L+\frac{2}{\alpha}\bigl[\max(L-p,0)+\max(p-U,0)\bigr].
+\]
+At 95\%, each metre beyond the nearer boundary adds 40 m to the score. The Kalman score rose from 3.22 to 189.30 m during the matched window.
+\bottomline{The \source{docs/study.md}{phase tables} show the same failure at narrower levels. During bias the Student $t$ intervals covered 1.48\% at 50\% nominal and 2.73\% at 80\% nominal.}
+
+\topic{04 \quad RECOVERY}{The tolerance can reverse the ranking}
+Starting at 140 s, count updates through the first streak of five consecutive absolute position errors at or below the tolerance. A tracker that stays accurate throughout the fault still needs five updates. A path without confirmation contributes 100 updates and a censoring flag, keeping it distinct from success on update 100.
+\chart{recovery}{3}{Mean capped time to confirmation for Student $t$ particles minus Gaussian particles. Positive values mean slower confirmation with Student $t$ weights. Shading marks the primary tolerance. Whiskers give paired 95\% intervals.}
+\sub{Mean updates at the primary 2 m tolerance}
+\tbl{rrr}
+Fault & Kalman & Gaussian particles & Student $t$ particles\\\midrule
+Bias & 6.359 & 6.945 & 7.852\\
+Outage & 5.125 & 5.242 & 5.188\\
+Combined & 5.945 & 6.227 & 7.023\\
+\finishTable
+All 128 paths confirmed within 100 updates for each method and fault. After bias the Student $t$ delay was 0.906 updates (95\% interval 0.586 to 1.242). After an outage the difference was inconclusive at $-0.055$ ($-0.195$ to $+0.070$).
+
+The combined fault produced a delay of 0.797 updates at 2 m. Tightening the tolerance to 1 m gave Student $t$ particles a 0.766-update advantage (95\% interval for the advantage 0.094 to 1.430). The restored sensor still has heavy tails in this condition. A stricter streak tests continued precision as well as the initial correction.
+\bottomline{\textbf{Interpretation}\quad Choose the tolerance before comparing methods. These data give little information about non-recovery in longer or more severe faults.}
+
+\topic{05 \quad COMPUTATION}{The first returning reading concentrates weight}
+Without measurements, particles disperse while their relative weights stay fixed. At 139 s the Gaussian particle filter had median effective sample size (ESS) of 794 out of 1,024, even as mean absolute position error reached 21.23 m.
+\chart{depletion}{4}{Outage on the first 32 matched paths. ESS measures weight concentration before resampling. Position error uses the simulated truth. The dashed line marks the first new reading at 140 s.}
+For normalized weights $w_i$, $\mathrm{ESS}=1/\sum_i w_i^2$. Both particle filters record means, weighted quantiles and ESS before resampling. They use systematic resampling whenever ESS falls below half the population. Every path triggered resampling at 140 s for both likelihoods and all three budgets.
+\sub{Gaussian particles at restoration}
+\tbl{rrrr}
+Particles & Median ESS & MAE (m) & Gap to Kalman (m) & Runtime (ms)\\\midrule
+256 & 6.0 & 1.049 & 0.304 & 39.2\\
+1,024 & 26.9 & 0.865 & 0.094 & 82.6\\
+4,096 & 103.0 & 0.867 & 0.058 & 248.5\\
+\finishTable
+{\small The first three statistics describe 140 s. The gap is the mean absolute difference between posterior means. Time is the median for a full 240-step outage trajectory, including summaries.}
+
+Quadrupling the primary budget narrowed the gap to Kalman. The change in error against truth was only $+0.002$ m (95\% interval $-0.043$ to $+0.047$). The Kalman estimate itself missed by 0.875 m on average.
+\bottomline{Across both likelihoods and three \source{docs/budgets.md}{budget scenarios}, all six intervals for the full-run RMSE change from 1,024 to 4,096 included zero. Runtime rose roughly threefold.}
+
+\topic{06 \quad INFERENCE}{What the evidence supports}
+Student $t$ weighting was useful when extreme sensor errors were isolated. For clean Gaussian tracking the analytic filter was accurate and inexpensive. Median clean runtime per trajectory was 10.7 ms for Kalman, 86.5 ms for Gaussian particles and 100.1 ms for Student $t$ particles. Where sustained offsets are plausible, a useful next experiment would add a latent bias term and test whether the data can distinguish drift from target motion.
+\sub{What varies across replications}
+The primary study used seeds 20000--20127, separate from development. For each path we computed summaries within that path, including the square root of mean squared error and the 95th percentile of absolute error. Averages weight each path equally. All steps count, including those with missing readings.
+
+For each signed comparison we differenced matched trajectory summaries and resampled entire paths with replacement 5,000 times (seed 31000). The 2.5th and 97.5th percentiles of the resulting means give pointwise intervals. Multiple comparisons can produce chance findings. The 32-path budget check reuses the first evaluation paths and has only one particle realization per path, likelihood and budget.
+
+The model assumes known linear dynamics, independent sensor errors outside the imposed offsets and uninformative missingness. Field performance under nonlinear motion or correlated drift remains open. Timing used one OpenBLAS thread on a shared Xeon Platinum 8573C with a two-CPU quota. Fixed run order and system load limit timing precision.
+\sub{References}
+{\small
+[1] R. E. Kalman (1960). \href{https://doi.org/10.1115/1.3662552}{A New Approach to Linear Filtering and Prediction Problems}. \emph{Journal of Basic Engineering} 82(1), 35--45.
+
+[2] N. J. Gordon, D. J. Salmond and A. F. M. Smith (1993). \href{https://doi.org/10.1049/ip-f-2.1993.0015}{Novel approach to nonlinear/non-Gaussian Bayesian state estimation}. \emph{IEE Proceedings F} 140(2), 107--113.
+
+[3] M. Roth, E. \"Ozkan and F. Gustafsson (2013). \href{https://doi.org/10.1109/ICASSP.2013.6638770}{A Student's t filter for heavy tailed process and measurement noise}. \emph{IEEE ICASSP}, 5770--5774.
+
+[4] T. Gneiting and A. E. Raftery (2007). \href{https://doi.org/10.1198/016214506000001437}{Strictly Proper Scoring Rules, Prediction, and Estimation}. \emph{Journal of the American Statistical Association} 102(477), 359--378.
+}
+\bottomline{\textbf{Replication}\quad \source{README.md}{Python 3.12 setup} \quad / \quad \href{\repo/tree/main/results/study}{Study tables} \quad / \quad \href{\repo/tree/main/notebooks}{Executed notebooks} \quad / \quad \source{paper/report.tex}{Paper source}}
+\end{document}
