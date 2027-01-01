@@ -1,5 +1,7 @@
 # Robust Bayesian State Estimation Under Non-Gaussian Noise
 
+[Research paper (PDF)](paper/report.pdf) · [Filter walkthrough](notebooks/01_filter_mechanics.ipynb) · [Paired analysis](notebooks/02_paired_evaluation.ipynb)
+
 [Benchmark protocol](docs/protocol.md) · [Simulator](src/robust_tracking/simulation.py) · [Sensor audit](results/sensor_audit.csv) · [Reading list](docs/reading.md)
 
 **When a sensor starts reporting bad positions, how quickly can a tracker recover without becoming overconfident?**
@@ -18,6 +20,8 @@ This Python benchmark follows a moving target through six controlled sensor cond
 | Combined | 2.608 | 2.609 | 2.566 |
 
 [Full evaluation and uncertainty](docs/study.md) · [Particle budget comparison](docs/budgets.md) · [Results tables](results/study/)
+
+[![Paired position RMSE differences across six conditions. Student t weights improve accuracy most under contamination.](figures/accuracy.png)](figures/accuracy.pdf)
 
 The traces below show raw sensor errors before filtering.
 
@@ -98,3 +102,17 @@ print(biased.observations[140] - clean.observations[140])  # 0 m
 ```
 
 The study uses synthetic one-dimensional motion with known ground truth. Its conclusions depend on the chosen dynamics, sensor faults and particle budget.
+
+## Rebuild the paper and notebooks
+
+After installing the project above, run these commands from the repository root.
+
+```bash
+python -m pip install -r requirements-notebooks.txt
+make notebooks
+make paper
+```
+
+The [notebook runner](notebooks/execute.py) executes each notebook in a fresh kernel and writes copies to `build/notebooks/`. The second notebook and all four report figures use the published study tables. To chart a fresh simulation separately, run `python scripts/plot_study.py --study-dir build/study --output-dir build/figures` after `make study`.
+
+Run `make figures` for the charts alone. The paper target rebuilds the figures and compiles [the LaTeX source](paper/report.tex) into `paper/report.pdf`. It requires latexmk and pdfLaTeX with the recommended LaTeX and font packages from TeX Live. The prose and tables describe the published run, including its machine-specific timings.

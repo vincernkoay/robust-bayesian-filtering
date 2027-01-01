@@ -17,3 +17,6 @@ jobs:
       - run: make test
       - run: make audit
       - run: git diff --exit-code -- results/sensor_audit.csv
+      - run: python scripts/plot_study.py --output-dir build/figures
+      - run: python -m pip install -r requirements-notebooks.txt
+      - run: make notebooks
