@@ -112,6 +112,13 @@ class VerificationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "different directories"):
                 verifier.verify_study(other, self.ref)
 
+    def test_individual_table_cannot_alias_reference(self):
+        table = self.run / "timing.csv"
+        table.unlink()
+        table.hardlink_to(self.ref / table.name)
+        with self.assertRaisesRegex(ValueError, "shares a file"):
+            self.verify()
+
     def test_cli_reports_first_failure_with_nonzero_status(self):
         self.change("budgets.csv", "0.4,0", "0.4,9")
         args = [

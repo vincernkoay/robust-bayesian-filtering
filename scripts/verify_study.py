@@ -71,6 +71,8 @@ def check_value(name: str, line: int, field: str, original: str, new: str) -> No
 def check_table(reference: Path, candidate: Path) -> int:
     """Compare one CSV in file order. Discrete fields and missing values must match exactly."""
     name = reference.name
+    if reference.samefile(candidate):
+        raise ValueError(f"{name} shares a file with the reference")
     timing = RUNTIME.get(name, set())
     with (
         reference.open(encoding="utf-8", newline="") as ref,
