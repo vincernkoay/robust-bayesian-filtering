@@ -2,7 +2,7 @@
 
 [Study protocol](protocol.md) · [Runner](../src/robust_tracking/experiment.py) · [Metrics](../src/robust_tracking/metrics.py)
 
-After [installation](../README.md#reproduce-the-pilot), run the development sample from the repository root.
+After [installation](../README.md#installation), run the development sample from the repository root.
 
 ```bash
 python scripts/run_experiment.py
@@ -14,7 +14,7 @@ Use `--study` for the full evaluation plan. It assigns 128 fresh seeds to the pr
 
 ## Output tables
 
-The default destination is `results/pilot/`, or `results/study/` with the study flag. Use `--output-root PATH` to change the parent directory. Rerunning replaces the five tables in that destination. The [tracked pilot summary](../results/pilot_recovery.csv) is a snapshot of the default recovery summary.
+The default destination is `results/pilot/`, or `build/study/` with the study flag. Use `--output-root PATH` to change the parent directory. Rerunning replaces the five tables in that destination. The [tracked pilot summary](../results/pilot_recovery.csv) is a snapshot of the default recovery summary.
 
 Each trajectory has a scenario, seed, method and particle count. Kalman uses zero for the particle count. Match methods by scenario and seed within the same phase or threshold. The runner stores the Kalman reference only once per trace.
 
@@ -33,3 +33,11 @@ Position is measured in metres, velocity in metres per second. Coverage is a fra
 Updates start at 140 s. The fifth consecutive absolute error within the tolerance confirms recovery. At the primary 2 m threshold the earliest possible confirmation is update 5, even if the tracker never left tolerance. A confirmation on the last sample and a failure to confirm both contribute 100 updates to the capped mean. Only the former counts toward the confirmation rate. Parse the CSV flag by comparing with the string `"True"` because both nonempty strings are truthy in Python.
 
 The [metric tests](../tests/test_metrics.py) cover these boundary cases. The [integration checks](../tests/test_experiment.py) independently reconstruct scores and recovery from filter outputs.
+
+## Verify the full evaluation
+
+Run `make reproduce` after installation. The target generates the five trajectory tables above, calculates the five [analysis tables](study.md#timing-and-reproduction) and checks the result against the published study. By default, all ten new tables go under `build/study/`. Use a separate destination such as `make reproduce STUDY_ROOT=build/run2` to keep multiple runs. Reserve `results/` for the published reference. The runner rejects the published study directory as a destination.
+
+To check an existing run without rerunning the simulation, use `make verify` or `python scripts/verify_study.py --study-dir build/run2/study`. The verifier expects deterministic row order. It checks headers, row counts, identifiers, missing entries and event flags. Floating-point values use absolute and relative tolerances of 1e-10. Measured seconds, median milliseconds and runtime ratios must be finite and positive but may change across runs. Minimum ESS and resampling rates still have to match.
+
+If a check fails, inspect the reported table and row before changing the reference. Check Python and package versions, seed ranges and particle counts. A small numerical difference near a resampling threshold can change subsequent particle ancestry, so inspect the first discrepancy even when aggregate metrics look close.

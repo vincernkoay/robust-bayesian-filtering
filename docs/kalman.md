@@ -6,7 +6,7 @@ The filter estimates position and velocity from one position reading per second.
 
 ## Reproduce the outage check
 
-After [installing the package](../README.md#reproduce-the-pilot), run the following example. The first simulation seed is reserved for development.
+After [installing the package](../README.md#installation), run the following example. The first simulation seed is reserved for development.
 
 ```python
 from robust_tracking.kalman import kalman_filter

@@ -17,10 +17,10 @@ pilot:
 STUDY_ROOT ?= build
 .PHONY: study
 study:
-	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_experiment.py --study --output-root $(STUDY_ROOT)
-	$(PYTHON) scripts/summarize_study.py --study-dir $(STUDY_ROOT)/study
-	$(PYTHON) scripts/paired_bootstrap.py --study-dir $(STUDY_ROOT)/study
-	$(PYTHON) scripts/budget_analysis.py --study-dir $(STUDY_ROOT)/study
+	OPENBLAS_NUM_THREADS=1 $(PYTHON) scripts/run_experiment.py --study --output-root "$(STUDY_ROOT)"
+	$(PYTHON) scripts/summarize_study.py --study-dir "$(STUDY_ROOT)/study"
+	$(PYTHON) scripts/paired_bootstrap.py --study-dir "$(STUDY_ROOT)/study"
+	$(PYTHON) scripts/budget_analysis.py --study-dir "$(STUDY_ROOT)/study"
 
 .PHONY: figures paper notebooks
 figures:
@@ -31,3 +31,10 @@ paper: figures
 
 notebooks:
 	$(PYTHON) notebooks/execute.py
+
+.PHONY: verify reproduce
+verify:
+	$(PYTHON) scripts/verify_study.py --study-dir "$(STUDY_ROOT)/study"
+
+reproduce: study
+	$(MAKE) verify

@@ -35,8 +35,8 @@ class ParticleResult:
 def _log_likelihood(reading, positions, likelihood):
     """Log densities up to a particle-independent additive constant."""
     if likelihood == "gaussian":
-        # Subtract the log density of the closest particle before squaring
-        # could erase differences in the presence of an extreme observation.
+        # Anchor at the reading clipped to the particle range. Factoring the
+        # difference of squares preserves precision for extreme readings.
         anchor = np.clip(reading, positions.min(), positions.max())
         delta = positions - anchor
         return delta * ((reading - anchor) - 0.5 * delta) / SENSOR_VARIANCE
