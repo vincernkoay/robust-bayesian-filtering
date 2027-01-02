@@ -106,7 +106,7 @@ At 2 m, Student t particles took longer to confirm recovery after bias and combi
 
 The run used Python 3.12.14, NumPy 2.3.5 and SciPy 1.17.0 on a shared Linux x86-64 computer with an Intel Xeon Platinum 8573C, a two-CPU quota and one OpenBLAS thread. Wall time covers a filter call with its posterior summaries. It excludes simulation, scoring and file writes. The fixed execution order and machine load limit precise speed comparisons.
 
-After [installation](../README.md#reproduce-the-pilot), run `make study` to write a new copy under `build/study/`. The [experiment guide](experiment.md) defines the five input tables. The following scripts use the published tables by default and accept `--study-dir build/study` for a fresh run.
+After [installation](../README.md#installation), run `make study` to write a new copy under `build/study/`. The [experiment guide](experiment.md) defines the five input tables. The following scripts use the published tables by default and accept `--study-dir build/study` for a fresh run.
 
 | Script in scripts/ | Outputs in results/study/ |
 |---|---|
